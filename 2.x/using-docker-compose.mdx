@@ -14,7 +14,7 @@ Use the production Compose file to run Zepeed with its supporting services. It s
 - Docker Engine and the Docker Compose v2 plugin. Check with `docker --version` and `docker compose version`.
 - A DNS record for the domain you plan to use.
 - Inbound access to ports 80 and 443 on the Docker host for Traefik and certificate provisioning.
-- A secure way to store the database, WebSocket, and admin passwords.
+- A secure way to store the database, Redis, WebSocket, and admin passwords.
 
 ## Download the v2 files
 
@@ -36,9 +36,12 @@ Edit `.env` and replace every example value marked required or containing `chang
 | `APP_URL` | `https://` URL using the same domain. |
 | `APP_KEY` | Laravel encryption key. Generate a value with the command below and prefix it with `base64:`. |
 | `ACME_EMAIL` | Email address for certificate registration notices. |
+| `ZEPEED_VERSION` | Published Docker image tag to run. Pin it to a release you have verified. |
 | `DB_ROOT_PASSWORD` | Unique, strong MariaDB root password. |
 | `DB_PASSWORD` | Unique, strong password for the Zepeed database user. |
 | `PUSHER_APP_ID`, `PUSHER_APP_KEY`, `PUSHER_APP_SECRET` | Set the same app ID, key, and secret for Zepeed and Soketi. Use non-empty, unique values. |
+| `REDIS_PASSWORD` | Strong password for the internal Redis service. |
+| `MAIL_MAILER` | Defaults to `log`. Set it to `smtp` and configure the SMTP values in `.env` to send email through your mail server. |
 | `DEFAULT_ADMIN_PASSWORD` | Initial admin password, at least 8 characters. Replace the sample value before starting. |
 
 Generate the key material with:
@@ -49,7 +52,7 @@ openssl rand -base64 32
 
 Set `APP_KEY=base64:<generated-value>` in `.env`. Keep `.env` private and do not commit it.
 
-The production Compose file uses its bundled MariaDB service. It also reads the database and WebSocket credentials from `.env`; do not reuse the example passwords on a public server.
+The production Compose file always uses its bundled MariaDB service. It passes database, Redis, mail, and logging settings from `.env`; it does not support selecting SQLite or another database driver. Do not reuse the example passwords on a public server.
 
 ## Start the stack
 
@@ -71,11 +74,9 @@ Check startup progress with `docker compose -f compose.prod.yml logs -f app`. Fi
 
 Open `https://<APP_DOMAIN>` and sign in with `DEFAULT_ADMIN_EMAIL` and `DEFAULT_ADMIN_PASSWORD`. The account creation command skips an email address that already exists, so changing `DEFAULT_ADMIN_PASSWORD` after the first account is created does not reset that account's password.
 
-## WebSocket configuration limitation
+## WebSocket configuration
 
-<Warning>
-  The published production image compiles the browser assets before the Compose runtime environment is applied. The current image build does not pass `VITE_PUSHER_*` settings into that build, so setting those variables in `.env` at runtime does not reconfigure the browser's WebSocket host or key. The backend `PUSHER_*` values and the browser `VITE_PUSHER_*` values are separate; runtime environment settings alone may not enable real-time browser updates. This needs build-time configuration or runtime asset configuration in the application.
-</Warning>
+The published image supports runtime WebSocket configuration. Set the same `PUSHER_APP_ID`, `PUSHER_APP_KEY`, and `PUSHER_APP_SECRET` for Zepeed and Soketi. The app reads the public key from its runtime Laravel configuration and connects to Soketi through the current site host using HTTPS. You do not need to rebuild the image or set `VITE_PUSHER_*` values in the production `.env`; the Soketi secret is not included in the browser bundle.
 
 ## Manage the stack
 

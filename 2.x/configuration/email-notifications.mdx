@@ -1,112 +1,34 @@
 ---
-title: "Email Notifications"
-description: "Configure email delivery for speedtest results and alerts."
+title: "Configure Email Delivery"
+description: "Add and test a Zepeed mail provider, maintain speedtest and ping email templates, and use them from workflow rules."
 ---
 
-Zepeed can email speedtest results and failure alerts using any standard mail transport. Configure your provider through environment variables, then enable email notifications from the dashboard.
+Configure email delivery from the Zepeed interface. Add a mail provider, send a test message, and manage the templates used by workflow rules.
 
-## Supported mail transports
+## Add and test a mail provider
 
-Zepeed supports the standard Laravel mail drivers:
+Open **Integrations → Mailer Integration** and add a provider. The provider wizard supports SMTP, Resend, Mailgun, Postmark, Amazon SES, and Sendmail. Enter the provider configuration and sender details, then send a test email before relying on it for notifications.
 
-- **SMTP** — Any SMTP-compatible server (Gmail, Office 365, Zoho, Fastmail, your own MTA)
-- **Mailgun**
-- **Postmark**
-- **Amazon SES**
-- **Resend**
-- **Sendmail** (local)
-- **Log** (for testing)
+You can keep more than one provider and reorder them to control the failover order. The page shows each provider's status and delivery information.
 
-## Configure the mail transport
+<Note>
+  The `MAIL_*` environment variables configure Laravel's mail transport. The integration wizard configures Zepeed's managed mail providers for workflow email actions; do not substitute one configuration method for the other.
+</Note>
 
-Mail is configured via environment variables. See [Environment Variables](/2.x/environment) for the full list.
+## Edit email templates
 
-<Tabs>
-  <Tab title="SMTP">
-    ```bash
-    MAIL_MAILER=smtp
-    MAIL_HOST=smtp.example.com
-    MAIL_PORT=587
-    MAIL_USERNAME=your-user
-    MAIL_PASSWORD=your-password
-    MAIL_ENCRYPTION=tls
-    MAIL_FROM_ADDRESS="zepeed@example.com"
-    MAIL_FROM_NAME="Zepeed"
-    ```
-  </Tab>
-  <Tab title="Mailgun">
-    ```bash
-    MAIL_MAILER=mailgun
-    MAILGUN_DOMAIN=mg.example.com
-    MAILGUN_SECRET=key-xxxxxxxxxxxxxxxx
-    MAILGUN_ENDPOINT=api.mailgun.net
-    MAIL_FROM_ADDRESS="zepeed@example.com"
-    MAIL_FROM_NAME="Zepeed"
-    ```
-  </Tab>
-  <Tab title="Postmark">
-    ```bash
-    MAIL_MAILER=postmark
-    POSTMARK_TOKEN=xxxxxxxxxxxxxxxx
-    MAIL_FROM_ADDRESS="zepeed@example.com"
-    MAIL_FROM_NAME="Zepeed"
-    ```
-  </Tab>
-  <Tab title="Amazon SES">
-    ```bash
-    MAIL_MAILER=ses
-    AWS_ACCESS_KEY_ID=AKIAxxxxxxxxxxxx
-    AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxx
-    AWS_DEFAULT_REGION=us-east-1
-    MAIL_FROM_ADDRESS="zepeed@example.com"
-    MAIL_FROM_NAME="Zepeed"
-    ```
-  </Tab>
-</Tabs>
+Open **Settings → Email templates** to edit the available email templates. Templates have a name, subject, body, and type. Zepeed provides template types for speedtest and ping messages.
 
-Restart the container after changing environment variables:
+Use the merge-field picker to insert supported data fields, then preview the rendered subject and body. System templates cannot be deleted. The editor indicates when a template is used by workflow rules.
 
-```bash
-docker compose restart
-```
+## Use a template in a workflow
 
-## Enable email notifications
-
-<Steps>
-  <Step title="Open Settings">
-    From the dashboard, click your profile menu and select **Settings**.
-  </Step>
-  <Step title="Go to Notifications">
-    Click **Notifications** in the sidebar.
-  </Step>
-  <Step title="Enable email">
-    Toggle email notifications on and enter the recipient address(es).
-  </Step>
-  <Step title="Choose events">
-    Pick which events trigger an email — typically test completed and/or test failed.
-  </Step>
-  <Step title="Send a test email">
-    Use the **Send test email** button to verify delivery before relying on notifications.
-  </Step>
-</Steps>
-
-## Customize email templates
-
-Zepeed ships with default email templates for test results and failure alerts. You can override them with your own content from **Settings → Email Templates**:
-
-- **Subject** — Use template variables like `{{ provider }}` and `{{ download_mbps }}`.
-- **Body** — Markdown or HTML. Reference the same variables to include speedtest data.
-- **Recipient list** — One or more email addresses per template.
-
-<Tip>
-  Keep templates short. Long HTML emails are more likely to be flagged as spam.
-</Tip>
+Add an email action to a workflow rule and select the template and recipient settings available in that rule. A rule can be configured for speedtest or ping events. Confirm the provider is active and send a test email before enabling a production rule.
 
 ## Troubleshooting
 
-- **Emails not arriving?** Check your spam folder, then review Zepeed logs for SMTP errors.
-- **Authentication failed?** Re-verify `MAIL_USERNAME` and `MAIL_PASSWORD`. For Gmail, use an [App Password](https://support.google.com/accounts/answer/185833).
-- **Connection refused?** Confirm `MAIL_HOST` and `MAIL_PORT` are reachable from the Zepeed container.
-- **From address rejected?** Many providers require the `MAIL_FROM_ADDRESS` to be a verified sender on the domain.
+- **Test email fails:** Check the provider's credentials and connectivity from the Zepeed host, then use the provider wizard's test result and application logs to diagnose it.
+- **No workflow email arrives:** Confirm the rule is active, its conditions match the event, and it references the intended email action and template.
+- **A template change is not used:** Check the workflow rule to confirm which template it references.
 
-See [Troubleshooting](/2.x/troubleshooting) for more.
+See [Webhooks](/2.x/configuration/webhooks) for HTTP delivery and [User management](/2.x/configuration/user-management) for account access.

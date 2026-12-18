@@ -12,12 +12,12 @@ Zepeed **2.x** renames the speedtest **Alert Rules** feature to **Workflow Rules
 
 1. **Back up your database.**
 2. **Deploy the 2.x code** (pull the new image / checkout the new release).
-3. Run `php artisan migrate --force`.
-4. Run `php artisan db:seed --force` (optional but recommended — idempotent, re-runs the token-ability rewrite as a safety net).
+3. With production Docker Compose, migrations run automatically when the application container starts; check the app logs. For a manually managed installation, run `php artisan migrate --force`.
+4. Optionally run `php artisan db:seed --force` to re-run the idempotent token-ability rewrite as a safety net. With production Docker Compose, run `docker compose -f compose.prod.yml exec app php artisan db:seed --force`.
 5. **Restart long-running processes** so they load the new code:
    - `php artisan queue:restart`, then restart PHP-FPM as needed, or
    - Docker: recreate the container (the queue workers and scheduler are s6-overlay services that start fresh with the new image).
-6. If you build frontend assets yourself (outside the image): `bun install --ignore-scripts && bun run build`.
+6. If you build frontend assets yourself (outside the image), install the pinned pnpm version and run `pnpm install --frozen-lockfile && pnpm run build`.
 
 ## What happens automatically
 

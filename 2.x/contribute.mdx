@@ -1,71 +1,36 @@
 ---
-title: "Contribute"
-description: "How to contribute to the Zepeed application"
+title: "Contribute to Zepeed"
+description: "Set up the Zepeed 2.x development environment, make a focused change, run the repository's checks, and submit a pull request."
 ---
 
-We welcome contributions to the [Zepeed app](https://github.com/marjose123/zepeed). Whether you're fixing bugs, adding features, or improving performance, your help is appreciated.
+Contribute code, tests, or improvements to the Zepeed application. Start from the `2.x` branch and follow the setup and checks in the repository.
 
 ## Prerequisites
 
-- A [GitHub account](https://github.com/signup)
-- [Git](https://git-scm.com/downloads) installed locally
-- [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/)
-- Familiarity with the project's tech stack (see the [repository](https://github.com/MarJose123/Zepeed?ref=https://zepeed.mintlify.app/))
+- A GitHub account and Git.
+- PHP 8.4 or newer and Composer.
+- Node.js and pnpm `12.29.0`.
+- Docker Engine with Docker Compose v2.
 
 ## Contribution workflow
 
-<Steps>
-  <Step title="Fork the repository">
-    Visit [marjose123/zepeed](https://github.com/MarJose123/Zepeed?ref=https://zepeed.mintlify.app/) and click **Fork** to create your own copy.
-  </Step>
-  <Step title="Clone your fork">
-    ```bash
-    git clone https://github.com/<your-username>/zepeed.git
-    cd zepeed
-    ```
-  </Step>
-  <Step title="Create a branch">
-    ```bash
-    git checkout -b your-branch-name
-    ```
+1. Fork the [Zepeed repository](https://github.com/MarJose123/Zepeed).
+2. Clone your fork's `2.x` branch and create a feature branch:
+   ```bash
+   git clone --branch 2.x https://github.com/<your-username>/Zepeed.git
+   cd Zepeed
+   git checkout -b <descriptive-branch-name>
+   ```
+3. Follow [Local Development](/2.x/local-development) to install dependencies and start the development Compose stack.
+4. Keep your change focused and follow the existing code style.
+5. Run the relevant checks. The repository provides `composer run test:api`, `composer run test:mcp`, `composer run test:web`, `composer run analyse`, `composer run format`, and `pnpm run typecheck`.
+6. Push your branch and open a pull request against `2.x`.
 
-    Use a descriptive name like `fix/login-bug` or `feat/add-dashboard-widget`.
-  </Step>
-  <Step title="Set up the development environment">
-    Spin up the app locally using Docker Compose:
+## Before opening a pull request
 
-    ```bash
-    docker compose up -d
-    ```
+- Include tests for behavior changes.
+- Run the checks that cover your change and report any checks you could not run.
+- Update user-facing documentation when behavior changes.
+- Do not commit `.env`, secrets, generated assets, or dependency directories.
 
-    See [Using Docker Compose](/2.x/using-docker-compose) for details.
-  </Step>
-  <Step title="Make your changes">
-    Implement your fix or feature. Keep changes focused and aligned with the existing code style.
-  </Step>
-  <Step title="Test your changes">
-    Verify the app runs as expected and that existing functionality is not broken before submitting.
-  </Step>
-  <Step title="Commit and push">
-    ```bash
-    git add .
-    git commit -m "Brief description of your changes"
-    git push origin your-branch-name
-    ```
-  </Step>
-  <Step title="Open a pull request">
-    Go to the [original repository](https://github.com/MarJose123/Zepeed?ref=https://zepeed.mintlify.app/) and open a pull request from your branch. Describe what you changed and why, and link any related issues.
-  </Step>
-</Steps>
-
-## Contribution guidelines
-
-- **Keep changes focused.** One PR per feature or fix.
-- **Follow existing style.** Match the conventions used throughout the codebase.
-- **Write clear commit messages.** Briefly describe what changed and why.
-- **Test before submitting.** Make sure the app builds and runs without errors.
-- **Document new features.** Update the docs when adding or changing user-facing behavior. See [Update the Docs](/2.x/update-the-docs).
-
-## Reporting issues
-
-Found a bug or have a feature request? [Open an issue](https://github.com/marjose123/zepeed/issues?ref=https://zepeed.mintlify.app/) on GitHub with a clear description, steps to reproduce, and any relevant screenshots or logs.
+For repository-specific instructions, see the [CONTRIBUTING.md file](https://github.com/MarJose123/Zepeed/blob/2.x/CONTRIBUTING.md). Report bugs through [GitHub Issues](https://github.com/MarJose123/Zepeed/issues).

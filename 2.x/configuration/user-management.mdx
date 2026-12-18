@@ -46,7 +46,7 @@ From **Profile Settings** any signed-in user can:
 If email isn't working, use the built-in artisan command to reset any user's password interactively:
 
 ```bash
-docker compose exec app php artisan app:reset-user-password
+docker compose -f compose.prod.yml exec app php artisan app:reset-user-password
 ```
 
 You'll be prompted for:
@@ -82,7 +82,7 @@ For programmatic access, generate API tokens instead of using session cookies. S
   </Card>
 
   <Card title="One account per person">
-    Don't share accounts — it breaks the audit trail and session management.
+    Separate accounts let each person manage their own credentials, sessions, and API tokens.
   </Card>
 
   <Card title="Use a reverse proxy with TLS">

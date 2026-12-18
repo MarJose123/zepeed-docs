@@ -1,130 +1,76 @@
 ---
-title: "Quickstart"
-description: "Get Zepeed running and your first speedtest recorded in under 10 minutes."
+title: "Quickstart: Deploy Zepeed 2.x"
+description: "Deploy the Zepeed 2.x production Compose stack on a public domain, create the initial admin account, and schedule your first provider test."
 ---
 
-This guide gets you from zero to a running Zepeed instance with a recorded speedtest in about 10 minutes. For deeper deployment options, see [Using Docker Compose](/2.x/using-docker-compose) or [Using Docker Image](/2.x/using-docker-image).
-
-## What you'll do
-
-1. Run Zepeed with Docker Compose
-2. Sign in to the dashboard
-3. Enable a speedtest provider
-4. Run your first test
-5. Schedule it to run automatically
+This quickstart uses the production Compose stack. It requires a domain that resolves to your server and inbound ports 80 and 443 for Traefik. For a local-only setup, use [Local Development](/2.x/local-development).
 
 ## Prerequisites
 
-- A host with **Docker Engine 24\+** and **Docker Compose**
-- Outbound internet access
-- ~10 minutes
+- Docker Engine and the Docker Compose v2 plugin.
+- A DNS record pointing your domain to the Docker host.
+- Inbound access to ports 80 and 443.
 
-## 1. Start Zepeed
-
-From a working directory:
+## 1. Download the v2 Compose files
 
 ```bash
 mkdir -p /opt/zepeed && cd /opt/zepeed
-
-curl -fsSL https://raw.githubusercontent.com/marjose123/zepeed/main/compose.prod.yml -o compose.prod.yml
-curl -fsSL https://raw.githubusercontent.com/marjose123/zepeed/main/.env.prod.example -o .env
+curl -fsSLo compose.prod.yml https://raw.githubusercontent.com/MarJose123/Zepeed/2.x/compose.prod.yml
+curl -fsSLo .env https://raw.githubusercontent.com/MarJose123/Zepeed/2.x/.env.prod.example
 ```
 
-Generate an `APP_KEY`, set a `DEFAULT_ADMIN_PASSWORD`, then open `.env` and set:
+The repository's default branch is v1.x, so use the `2.x` branch in both download URLs.
 
-```bash
-APP_KEY=base64:...                    # from: docker run --rm marjose123/zepeed:latest php artisan key:generate --show
-APP_DOMAIN=zepeed.example.com         # Your domain for Let's Encrypt
-APP_URL=https://zepeed.example.com    # Full URL with scheme
-ACME_EMAIL=you@example.com            # For Let's Encrypt notifications
-DB_ROOT_PASSWORD=<strong-password>    # MariaDB root password
-DB_PASSWORD=<strong-password>         # MariaDB app user password
-DEFAULT_ADMIN_EMAIL=you@example.com
-DEFAULT_ADMIN_PASSWORD=<strong-password>  # Minimum 8 characters, required
-PUSHER_APP_ID=zepeed_id               # Random string for WebSockets
-PUSHER_APP_KEY=zepeed_key             # Random string for WebSockets
-PUSHER_APP_SECRET=<strong-password>   # Random string for WebSockets
+## 2. Configure secrets and domain
+
+Edit `.env`. Replace all sample passwords and set values for your own host:
+
+```dotenv
+APP_DOMAIN=zepeed.example.com
+APP_URL=https://zepeed.example.com
+ACME_EMAIL=you@example.com
+APP_KEY=base64:<generated-value>
+DB_ROOT_PASSWORD=<strong-unique-password>
+DB_PASSWORD=<strong-unique-password>
+PUSHER_APP_ID=<unique-app-id>
+PUSHER_APP_KEY=<unique-app-key>
+PUSHER_APP_SECRET=<strong-unique-secret>
+DEFAULT_ADMIN_EMAIL=admin@example.com
+DEFAULT_ADMIN_PASSWORD=<initial-password-at-least-8-characters>
 ```
 
-For local testing without a domain, you can use your host IP:
+Generate the key value with `openssl rand -base64 32` and prefix it with `base64:`. The `PUSHER_APP_*` values must match the corresponding Soketi credentials. Keep `.env` private and do not commit it.
 
-```bash
-APP_DOMAIN=localhost
-APP_URL=http://localhost
-```
-
-Start the stack:
+## 3. Start the stack and sign in
 
 ```bash
 docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d
+docker compose -f compose.prod.yml logs -f app
 ```
 
-First boot takes about 60 seconds while migrations run.
+Wait for the app and database health checks, then open `https://<APP_DOMAIN>`. The first boot creates the default admin account from the `DEFAULT_ADMIN_*` values. If an account with that email already exists, startup leaves its password unchanged.
 
-## 2. Sign in
+## 4. Enable and run a provider
 
-Open `APP_URL` in your browser and sign in with the `DEFAULT_ADMIN_EMAIL` and `DEFAULT_ADMIN_PASSWORD` you set in step 1.
+1. Open **Settings → Providers**.
+2. Enable a provider, such as Speedtest Ookla.
+3. Select **Run now** for that provider to record a run. The separate **Test** control checks provider connectivity.
 
-<Tip>
-  Change the default password under **Profile Settings** as soon as you log in.
-</Tip>
+`Run now` queues the speedtest. Check the provider result history after it completes; dashboard cards and charts show stored results. Live updates may not appear in the current published image because of the WebSocket limitation below. See [Providers and schedule](/2.x/Providers-and-schedule) for provider configuration details.
 
-## 3. Enable a provider
+## 5. Add a schedule
 
-<Steps>
-  <Step title="Open Settings → Providers">
-    Click your profile menu → **Settings** → **Providers**.
-  </Step>
-  <Step title="Enable Speedtest Ookla">
-    Click **Enable** next to **Speedtest Ookla**. (You can enable LibreSpeed, Cloudflare, or Fast.com later.)
-  </Step>
-</Steps>
+Open **Settings → Schedules**, expand the provider, and select **Add schedule**. Configure and save a schedule for that provider. The Docker image runs the Laravel scheduler as a supervised service.
 
-For more, see [Providers and schedule](/2.x/Providers-and-schedule).
+## Continue
 
-## 4. Run your first test
+- [Ping monitoring](/2.x/configuration/ping-monitoring)
+- [Webhook destinations](/2.x/configuration/webhooks)
+- [Email delivery](/2.x/configuration/email-notifications)
+- [REST API](/2.x/api-reference)
+- [Troubleshooting](/2.x/troubleshooting)
 
-From the dashboard, click **Run Test**, choose the provider you just enabled, and wait ~30 seconds. You'll see download, upload, and ping values once it finishes — your first result is now recorded.
-
-## 5. Schedule automatic tests
-
-<Steps>
-  <Step title="Open Settings → Schedules">
-    Click **Schedules** in the Settings sidebar.
-  </Step>
-  <Step title="Create a schedule">
-    Click **New Schedule** and use these values to test hourly:
-
-    - **Name**: `Hourly Ookla`
-    - **Provider**: `Speedtest Ookla`
-    - **Cron expression**: `0 * * * *`
-  </Step>
-  <Step title="Save">
-    Save the schedule. Zepeed runs the next test at the top of the next hour.
-  </Step>
-</Steps>
-
-## What's next
-
-<CardGroup cols={2}>
-  <Card title="Webhooks" icon="bell" href="/2.x/configuration/webhooks">
-    Push results to Slack, Discord, or your own endpoint.
-  </Card>
-
-  <Card title="Email notifications" icon="envelope" href="/2.x/configuration/email-notifications">
-    Get test results and failure alerts by email.
-  </Card>
-
-  <Card title="Ping monitoring" icon="signal" href="/2.x/configuration/ping-monitoring">
-    Track latency continuously, not just on speedtests.
-  </Card>
-
-  <Card title="API reference" icon="code" href="/2.x/api-reference">
-    Pull results into your own dashboards.
-  </Card>
-</CardGroup>
-
-## Troubleshooting
-
-Something didn't work? See [Troubleshooting](/2.x/troubleshooting) for fixes to the most common first-boot issues.
+<Warning>
+  The current published Docker image compiles browser WebSocket settings before Compose runtime variables are supplied. Runtime `VITE_PUSHER_*` settings do not reconfigure the browser endpoint in that image. See [Deploy Zepeed with Docker Compose](/2.x/using-docker-compose#websocket-configuration-limitation) before relying on real-time updates.
+</Warning>

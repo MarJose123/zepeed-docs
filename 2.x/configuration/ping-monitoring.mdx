@@ -1,118 +1,39 @@
 ---
-title: "Ping Monitoring"
-description: "Track connection latency with continuous ping tests, independent of full speedtests."
+title: "Monitor Hosts with Ping Targets"
+description: "Create and run ICMP ping targets in Zepeed, set packet and timeout options, and review each target's latest latency and loss results."
 ---
 
-Ping monitoring lets Zepeed check the latency of your internet connection on its own schedule, without running a full speedtest. Use it to spot brief outages, jitter spikes, or routing issues that a once-an-hour speedtest would miss.
+Ping targets let Zepeed check reachability and latency for hosts independently of speedtest providers. Manage them from **Network → Ping Targets**.
 
-## Why monitor ping separately
+## Add a ping target
 
-Full speedtests are heavy: they saturate your link, take 30–60 seconds, and consume data. You usually run them every 15 minutes or hourly. Ping tests are lightweight — a few small packets — so you can run them every minute or two without affecting your network.
+1. Open **Network → Ping Targets** and choose **Add Target**.
+2. Enter a label and a hostname or IP address. The form accepts IPv4, IPv6, or a resolvable hostname.
+3. Choose the packet count for each test: `1`, `2`, `4`, `8`, or `16`.
+4. Choose a timeout in seconds: `1`, `2`, `3`, `5`, `10`, `15`, or `30`.
+5. Leave **Enabled** on to include the target in scheduled ping tests, then save.
 
-Use ping monitoring to answer:
+You can edit or delete a target from the target list, disable it without deleting it, or run a test immediately from its row.
 
-- Is my connection up **right now**?
-- How much **jitter** am I seeing throughout the day?
-- Are there short outages between scheduled speedtests?
-- Which hops are slow when latency spikes?
+## Results
 
-## How it works
+The target list shows its current status, latest average round-trip time, packet loss, and last-tested time. Recent ping results also appear on the dashboard. Use the ping results API or export feature for historical data; see the [API reference](/2.x/api-reference).
 
-Zepeed sends ICMP echo or TCP probes to one or more targets on a schedule you define. Each probe records:
+## Test behavior
 
-- **Round-trip time (ms)** — The latency for that probe.
-- **Packet loss** — Percentage of probes that did not return.
-- **Jitter** — Variation in round-trip time across recent probes.
-- **Status** — `up`, `down`, or `degraded` based on your thresholds.
+Ping targets use ICMP ping measurements. The target form does not provide a TCP probe type, per-target interval, or custom latency and packet-loss thresholds. Enabled targets are handled by the application's scheduled ping process; the form does not let you set that process's cadence.
 
-Results are stored alongside speedtest history so you can correlate latency spikes with bandwidth drops.
+<Note>
+  The Docker image runs the Laravel scheduler as a supervised service. For a manually managed installation, ensure the Laravel scheduler is running. See [Providers and schedule](/2.x/Providers-and-schedule).
+</Note>
 
-## Configure ping targets
+## Choosing targets
 
-<Steps>
-  <Step title="Open Settings">
-    From the dashboard, click your profile menu and select **Settings**.
-  </Step>
-  <Step title="Go to Ping Monitoring">
-    Click **Ping Monitoring** in the sidebar.
-  </Step>
-  <Step title="Add a target">
-    Click **New Target** and fill in:
-
-    - **Name** — A label (e.g., `Cloudflare DNS`, `Gateway`).
-    - **Host** — Hostname or IP to probe (e.g., `1.1.1.1`, `8.8.8.8`, `google.com`).
-    - **Interval** — How often to probe (e.g., every 60 seconds).
-    - **Timeout** — How long to wait for a reply (default 2s).
-    - **Probe type** — ICMP (default) or TCP on a specific port.
-  </Step>
-  <Step title="Set thresholds (optional)">
-    Configure when to mark the target as `degraded` or `down`:
-
-    - **Latency threshold** — e.g., warn above 100 ms.
-    - **Packet loss threshold** — e.g., alert above 5%.
-    - **Consecutive failures** — How many failed probes before marking `down`.
-  </Step>
-  <Step title="Save">
-    Save the target. Probes begin on the next scheduled interval.
-  </Step>
-</Steps>
-
-## Recommended targets
-
-<CardGroup cols={2}>
-  <Card title="Your gateway">
-    Probe your router or modem's LAN IP (e.g., `192.168.1.1`) to confirm your local network is healthy.
-  </Card>
-
-  <Card title="Public DNS">
-    Probe `1.1.1.1` (Cloudflare) or `8.8.8.8` (Google) to test reachability beyond your ISP.
-  </Card>
-
-  <Card title="ISP gateway">
-    Probe your ISP's first hop to isolate whether issues are inside or outside their network.
-  </Card>
-
-  <Card title="Critical services">
-    Probe a service you depend on (work VPN, game server, video conferencing endpoint) to track real-world impact.
-  </Card>
-</CardGroup>
-
-## View results
-
-From **Dashboard → Ping Monitoring** you can:
-
-- See live status (`up`, `degraded`, `down`) per target.
-- View latency and packet-loss graphs over the last hour, day, or week.
-- Compare ping history against speedtest history on the same timeline.
-- Export raw probe data via the [API](/2.x/api-reference).
-
-## Notifications
-
-Ping thresholds can trigger the same notification channels as speedtests:
-
-- **Webhooks** — See [Webhooks](/2.x/configuration/webhooks).
-- **Email** — See [Email notifications](/2.x/configuration/email-notifications).
-
-Typical alerts include `target.down`, `target.recovered`, and `target.degraded`.
-
-## Best practices
-
-- **Probe multiple targets.** A single target can't distinguish between ISP issues and target-host issues.
-- **Keep intervals reasonable.** Probing every second adds load without much extra insight. Every 30–60 seconds is usually enough.
-- **Tune thresholds to your link.** Fiber and cable behave differently — set thresholds based on your normal baseline, not absolute numbers.
-- **Pair with maintenance windows.** Pause noisy alerts during planned outages with [maintenance windows](/2.x/configuration/maintenance-windows).
-- **Correlate with speedtests.** When a speedtest fails, check the ping history around the same time to see whether the link dropped or the provider's server was unreachable.
-
-## Troubleshooting
-
-- **ICMP blocked?** Some networks block ICMP. Switch the target to TCP on port 443 or 80 to probe reachability instead.
-- **High latency on every target?** The issue is likely on your side of the link — router, Wi-Fi, or local congestion.
-- **High latency on one target only?** The issue is likely with that host or the path to it, not your connection.
-- **No data showing?** Confirm the Zepeed container has outbound network access and the scheduler is running. See [Troubleshooting](/2.x/troubleshooting).
+Use targets that help isolate where a connectivity issue occurs, for example your local gateway and a public DNS address. If one target fails while another remains reachable, compare their results with the speedtest history before attributing the issue to your ISP.
 
 ## Related pages
 
+- [Dashboard](/2.x/configuration/dashboard)
 - [Providers and schedule](/2.x/Providers-and-schedule)
-- [Webhooks](/2.x/configuration/webhooks)
-- [Email notifications](/2.x/configuration/email-notifications)
 - [Maintenance windows](/2.x/configuration/maintenance-windows)
+- [API reference](/2.x/api-reference)

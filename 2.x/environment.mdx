@@ -1,108 +1,154 @@
 ---
 title: "Environment Variables"
-description: "All environment variables available for configuring your Zepeed instance."
+description: "Configure Zepeed's Laravel runtime, development and production Docker Compose stacks, and first-boot admin account."
 ---
+
+Use the variables below to configure Zepeed. The application reads Laravel settings at container startup; Vite's `VITE_*` browser settings are compiled into JavaScript assets during the image build and cannot be changed by runtime environment variables alone.
 
 ## Application
 
 <ParamField path="APP_KEY" type="string" required>
-  A unique 32-byte base64 encryption key for this installation. Generate it with the command below. Never share or commit this value. Changing it after first boot invalidates all existing sessions and encrypted data.
-
-  ```bash
-    echo "base64:$(openssl rand -base64 32 2>/dev/null)"
-  ```
+  Laravel encryption key. Generate a value with `openssl rand -base64 32` and prefix it with `base64:`. Keep it secret. Rotating it can invalidate sessions and make previously encrypted data unreadable.
 </ParamField>
 
 <ParamField path="APP_URL" type="string" required>
-  The full public URL of your Zepeed instance including scheme. For a local setup use `http://192.168.1.10:8080`. Behind a reverse proxy use `https://zepeed.example.com`. Used for generating links in emails and API responses.
+  The full public URL, including scheme. Use the HTTPS URL visitors use in production, such as `https://zepeed.example.com`. For the development Compose stack, the default app port is 8080.
 </ParamField>
 
 <ParamField path="APP_TIMEZONE" default="UTC" type="string">
-  Timezone for scheduled speedtests. Accepts any valid PHP timezone string, e.g. `America/New_York` or `Asia/Manila`.
+  Timezone used for scheduled speedtests. Accepts a PHP timezone, such as `America/New_York` or `Asia/Manila`.
+</ParamField>
+
+<ParamField path="APP_NAME" default="Zepeed" type="string">
+  Application name shown in the interface and email defaults.
 </ParamField>
 
 ---
 
-## Docker Compose
+## Production Docker Compose
+
+The production stack is `compose.prod.yml`. It requires a public DNS name pointing to the Docker host and ports 80 and 443 available to Traefik.
 
 <ParamField path="APP_DOMAIN" type="string" required>
-  Your public domain for Let's Encrypt TLS certificates. Required when using Docker Compose with Traefik. Example: `zepeed.example.com`.
+  Public DNS name for the Zepeed site and automatic Let's Encrypt certificate.
 </ParamField>
 
 <ParamField path="ACME_EMAIL" type="string" required>
-  Email address for Let's Encrypt certificate notifications. Required when using Docker Compose with Traefik.
+  Contact email used by Traefik's Let's Encrypt certificate resolver.
 </ParamField>
+
+<ParamField path="ZEPEED_VERSION" default="latest" type="string">
+  Docker Hub image tag used by the production Compose file. Pin a published release tag when you want controlled upgrades.
+</ParamField>
+
+<ParamField path="DB_ROOT_PASSWORD" type="string" required>
+  Password for the MariaDB root account in the production Compose stack. This is separate from the application database user's password.
+</ParamField>
+
+<ParamField path="TRAEFIK_HTTP_PORT" default="80" type="number">
+  Host port mapped to Traefik HTTP. The default is port 80.
+</ParamField>
+
+<ParamField path="TRAEFIK_HTTPS_PORT" default="443" type="number">
+  Host port mapped to Traefik HTTPS. The default is port 443.
+</ParamField>
+
+<ParamField path="TRAEFIK_LOG_LEVEL" default="ERROR" type="string">
+  Traefik log level: `DEBUG`, `INFO`, `WARN`, or `ERROR`.
+</ParamField>
+
+<Note>
+  `compose.prod.yml` currently fixes the application database to its MariaDB service, regardless of `DB_CONNECTION`. The environment template lists other Laravel database drivers, but setting `DB_CONNECTION` alone does not switch this Compose stack to another database.
+</Note>
 
 ---
 
 ## Database
 
 <ParamField path="DB_CONNECTION" default="mariadb" type="string">
-  Database driver. Accepted values: `sqlite`, `mariadb`, `mysql`, `pgsql`.
+  Laravel database connection: `sqlite`, `mariadb`, `mysql`, or `pgsql`. The production Compose stack always uses its MariaDB service.
 </ParamField>
 
 <ParamField path="DB_HOST" type="string">
-  Hostname or IP address of your database server. Not required for `sqlite`. Use the LAN IP of your host — not `localhost` or `127.0.0.1` — as those resolve to the container itself.
+  Database hostname. For a container, use the database service name on the same Docker network, such as `mariadb`; `localhost` refers to the Zepeed container itself. Not needed for SQLite.
 </ParamField>
 
 <ParamField path="DB_PORT" type="number">
-  Database port. Defaults to `3306` for MariaDB/MySQL and `5432` for PostgreSQL. Not required for `sqlite`.
+  Database port. MariaDB/MySQL defaults to `3306`; PostgreSQL defaults to `5432`.
 </ParamField>
 
 <ParamField path="DB_DATABASE" default="zepeed" type="string">
-  Database name. For `sqlite`, this is the path to the file inside the container — leave unset to use the default at `/var/www/html/database/database.sqlite`.
+  Database name. With SQLite, this is a file path; the default is `database/database.sqlite` inside the application.
 </ParamField>
 
 <ParamField path="DB_USERNAME" type="string">
-  Database username. Not required for `sqlite`.
-</ParamField>
-
-<ParamField path="DB_ROOT_PASSWORD" type="string">
-  Strong random root password for MariaDB. Required when using Docker Compose with MariaDB.
+  Database user for the application. Not used by SQLite.
 </ParamField>
 
 <ParamField path="DB_PASSWORD" type="string">
-  Database password. Not required for `sqlite`.
+  Password for the application database user. Not used by SQLite.
 </ParamField>
 
 ---
 
-## WebSockets
+## WebSockets (Soketi)
 
-<ParamField path="PUSHER_APP_ID" default="zepeed" type="string">
-  Internal WebSocket app identifier. Any non-empty string.
+<ParamField path="PUSHER_APP_ID" type="string" required>
+  WebSocket app identifier shared between Laravel and Soketi. The Compose templates supply a development default; set a unique value for production.
 </ParamField>
 
-<ParamField path="PUSHER_APP_KEY" default="zepeed_key" type="string">
-  WebSocket client key. Any non-empty string.
+<ParamField path="PUSHER_APP_KEY" type="string" required>
+  WebSocket client key shared with Soketi.
 </ParamField>
 
 <ParamField path="PUSHER_APP_SECRET" type="string" required>
-  Shared secret between the app and the WebSocket server. Set this to any strong random string — it never leaves your host.
+  Secret shared by Laravel and Soketi. Use a unique random value and keep it private.
 </ParamField>
 
-<ParamField path="PUSHER_HOST" default="127.0.0.1" type="string">
-  Hostname the **browser** uses to reach the WebSocket server. For a local setup use your host's LAN IP. Behind a reverse proxy use your domain name.
+<ParamField path="PUSHER_HOST" default="soketi" type="string">
+  Hostname Laravel uses to connect to the WebSocket server. In Docker Compose this is the internal service name `soketi`; it is not the hostname the visitor's browser uses.
 </ParamField>
 
 <ParamField path="PUSHER_PORT" default="6001" type="number">
-  WebSocket server port.
+  Port Laravel uses to connect to Soketi.
 </ParamField>
 
 <ParamField path="PUSHER_SCHEME" default="http" type="string">
-  `http` for local setups. `https` when behind a TLS-terminating reverse proxy.
+  Scheme Laravel uses for its connection to Soketi. The production Compose network uses `http` internally.
 </ParamField>
+
+<ParamField path="VITE_PUSHER_APP_KEY" type="string">
+  Client key compiled into the browser bundle. It must match `PUSHER_APP_KEY`.
+</ParamField>
+
+<ParamField path="VITE_PUSHER_HOST" type="string">
+  Public hostname the visitor's browser can reach for WebSockets. Unlike `PUSHER_HOST`, this must not be a Docker-only service name.
+</ParamField>
+
+<ParamField path="VITE_PUSHER_PORT" type="number">
+  Public WebSocket port compiled into the browser bundle. Production normally uses `443` with HTTPS.
+</ParamField>
+
+<ParamField path="VITE_PUSHER_SCHEME" type="string">
+  Browser WebSocket scheme compiled into the bundle, usually `https` for a public TLS endpoint.
+</ParamField>
+
+<Warning>
+  `VITE_PUSHER_*` values are read while Vite builds the frontend. The current published image build does not pass these settings as build arguments, so values supplied only through `compose.prod.yml` at runtime do not update the browser bundle. See [Docker Compose deployment](/2.x/using-docker-compose#websocket-configuration-limitation).
+</Warning>
+
+`VITE_PUSHER_PATH` appears in the production environment template, but the current Compose routing path is configured directly in `compose.prod.yml`; changing this variable alone does not change the route.
 
 ---
 
 ## Redis
 
-<ParamField path="REDIS_HOST" default="redis" type="string">
-  Redis hostname. Used for cache, sessions, and queue. When using Docker Compose, this defaults to the `redis` container name.
+<ParamField path="REDIS_HOST" type="string">
+  Redis hostname. The production Compose stack sets this to its `redis` service. The Laravel default outside that stack is `127.0.0.1`.
 </ParamField>
 
 <ParamField path="REDIS_PASSWORD" type="string">
-  Optional Redis password. Leave empty for no authentication.
+  Optional Redis password. Leave empty when the Redis server does not require authentication.
 </ParamField>
 
 <ParamField path="REDIS_PORT" default="6379" type="number">
@@ -114,11 +160,11 @@ description: "All environment variables available for configuring your Zepeed in
 ## Mail
 
 <ParamField path="MAIL_MAILER" default="log" type="string">
-  Mail driver. Supported values: `smtp`, `mailgun`, `postmark`, `ses`, `resend`, `sendmail`, `log`.
+  Laravel's default mail transport. Configured transports include `smtp`, `ses`, `postmark`, `resend`, `sendmail`, and `log`. Zepeed's notification mail providers are configured separately in the app's mail integration settings.
 </ParamField>
 
 <ParamField path="MAIL_HOST" type="string">
-  SMTP server hostname. Required when `MAIL_MAILER=smtp`.
+  SMTP server hostname when using the `smtp` transport.
 </ParamField>
 
 <ParamField path="MAIL_PORT" default="587" type="number">
@@ -126,73 +172,67 @@ description: "All environment variables available for configuring your Zepeed in
 </ParamField>
 
 <ParamField path="MAIL_USERNAME" type="string">
-  SMTP username. Required when `MAIL_MAILER=smtp`.
+  SMTP username when required by the server.
 </ParamField>
 
 <ParamField path="MAIL_PASSWORD" type="string">
-  SMTP password. Required when `MAIL_MAILER=smtp`.
+  SMTP password when required by the server.
 </ParamField>
 
-<ParamField path="MAIL_ENCRYPTION" default="tls" type="string">
-  SMTP encryption. Values: `tls`, `ssl`, or leave empty for no encryption.
+<ParamField path="MAIL_SCHEME" type="string">
+  SMTP connection scheme used by Laravel's mail configuration, for example `smtp` or `smtps`, depending on the provider.
 </ParamField>
 
 <ParamField path="MAIL_FROM_ADDRESS" default="hello@zepeed.local" type="string">
-  Default "from" address for all outgoing emails.
+  Default sender address for Laravel mail.
 </ParamField>
 
 <ParamField path="MAIL_FROM_NAME" default="Zepeed" type="string">
-  Default "from" name for all outgoing emails.
+  Default sender name for Laravel mail.
 </ParamField>
 
 ---
 
 ## Logging
 
-<ParamField path="LOG_CHANNEL" default="daily" type="string">
-  Log channel driver. Use `daily` for rotated log files, `single` for a single log file, or `stack` for multiple channels.
+<ParamField path="LOG_CHANNEL" default="stack" type="string">
+  Default Laravel log channel. Common choices include `stack`, `daily`, and `single`.
 </ParamField>
 
-<ParamField path="LOG_MAX_FILES" default="30" type="number">
-  Maximum number of daily log files to keep when `LOG_CHANNEL=daily`.
+<ParamField path="LOG_DAILY_DAYS" default="14" type="number">
+  Number of days to retain files when using the `daily` log channel.
 </ParamField>
+
+<Note>
+  The production environment template currently defines `LOG_MAX_FILES` and `MAIL_ENCRYPTION`, but the application configuration reads `LOG_DAILY_DAYS` and `MAIL_SCHEME` instead. Use the application variable names documented here to change those settings.
+</Note>
 
 ---
 
-## Traefik
+## Development Compose ports
 
-<ParamField path="TRAEFIK_HTTP_PORT" default="80" type="number">
-  Host port for HTTP (Traefik). Change if port 80 is already in use.
-</ParamField>
+These variables apply to the root `compose.yaml` development stack, not to the production stack:
 
-<ParamField path="TRAEFIK_HTTPS_PORT" default="443" type="number">
-  Host port for HTTPS (Traefik). Change if port 443 is already in use.
-</ParamField>
-
-<ParamField path="TRAEFIK_LOG_LEVEL" default="ERROR" type="string">
-  Traefik log level. Values: `DEBUG`, `INFO`, `WARN`, `ERROR`.
-</ParamField>
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_PORT` | `8080` | Host port mapped to the Zepeed application. |
+| `VITE_PORT` | `5173` | Host port for the Vite development server. |
+| `FORWARD_DB_PORT` | `3306` | Host port mapped to MariaDB. |
+| `VITE_PUSHER_PORT` | `6001` | Host port mapped to Soketi's WebSocket listener. |
+| `SOKETI_PORT_METRICS` | `9601` | Host port mapped to Soketi metrics. |
 
 ---
 
-## Advanced
-
-<ParamField path="VITE_PUSHER_PATH" default="/app" type="string">
-  WebSocket path prefix. Must match the Soketi Traefik route when using Docker Compose.
-</ParamField>
-
----
-
-## Default Admin Account
+## First-boot administrator
 
 <ParamField path="DEFAULT_ADMIN_NAME" default="Zepeed Admin" type="string">
-  Display name for the first admin account created on initial boot.
+  Display name for the administrator created during first boot.
 </ParamField>
 
 <ParamField path="DEFAULT_ADMIN_EMAIL" default="admin@zepeed.local" type="string">
-  Login email for the first admin account.
+  Login email for the first administrator account.
 </ParamField>
 
 <ParamField path="DEFAULT_ADMIN_PASSWORD" type="string" required>
-  Password for the first admin account. Must be at least 8 characters. The account creation step is skipped automatically on every subsequent restart — this value is only used once.
+  Password for the first administrator account. It must be at least 8 characters. Account creation is skipped if that email address already exists; changing this value later does not reset an existing password.
 </ParamField>

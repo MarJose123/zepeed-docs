@@ -1,174 +1,48 @@
 ---
-title: "Features"
-description: "Comprehensive overview of Zepeed capabilities"
+title: "Zepeed Features"
+description: "Explore Zepeed's supported speedtest providers, ping monitoring, scheduled runs, workflow actions, APIs, exports, and deployment options."
 related:
   - "/2.x/index"
+  - "/2.x/quickstart"
   - "/2.x/changelog"
 ---
 
-Zepeed provides a complete speedtest aggregation and monitoring platform with multiple providers, flexible scheduling, real-time notifications, and powerful API integration capabilities.
+Zepeed combines provider speedtests, ICMP ping checks, and integrations in a self-hosted dashboard. The sections below describe features available in the current 2.x codebase.
 
-## Speedtest Providers
+## Speedtest providers
 
-Run tests against multiple providers and combine results for comprehensive insight into your network performance.
+Zepeed supports Speedtest Ookla, LibreSpeed, Cloudflare, and Fast.com. Configure providers from **Settings → Providers**, where you can enable a provider, run it now, and configure provider-specific settings.
 
-- **Speedtest Ookla** — Industry-standard speedtest with global server network
-- **LibreSpeed** — Privacy-focused speedtest with self-hosted capabilities
-- **Cloudflare** — Fast, lightweight testing from Cloudflare's infrastructure
-- **Fast.com** — Netflix's speed testing service
+## Schedules and maintenance
 
-Combine multiple providers in a single test to validate results across different measurement methodologies.
+Configure multiple schedules for providers from **Settings → Schedules**. Maintenance controls on that page include one-time, recurring, and indefinite windows, as well as a global pause for providers.
 
-## Test Execution
+## Ping targets
 
-Fully automated or manual speedtest execution with complete control over timing and frequency.
+Create ICMP targets from **Network → Ping Targets**. Set a label, host, packet count, timeout, and enabled state. Zepeed records recent results independently of speedtests. See [Ping monitoring](/2.x/configuration/ping-monitoring).
 
-- **Scheduled runs** — Define test schedules with customizable intervals (hourly, daily, weekly, monthly)
-- **Manual triggers** — Run tests on demand from the dashboard
-- **Concurrent testing** — Run multiple provider tests simultaneously
-- **Test history** — Complete historical record of all test results with timestamps
-- **Result storage** — Persistent storage of download/upload speeds, latency, and provider data
+## Dashboard and history
 
-Execute tests on your precise schedule without external dependencies or cloud services.
+The dashboard shows provider cards, download and upload charts, date-range controls, period averages, and recent ping results. Use the REST API or export feature for programmatic access to historical records.
 
-## Notifications
+## Workflows and delivery
 
-Get instant alerts when tests complete or fail through your preferred channels.
+Workflow rules can respond to speedtest and ping events. Actions can use webhook destinations or email; configure destinations under **Integrations** and manage email templates under **Settings → Email templates**. Apprise integrations are also available for notification delivery.
 
-- **Webhook integration** — Send test results to external systems in real-time
-- **Apprise** — Fan out notifications to 80\+ messaging services (Slack, Discord, Telegram, Signal, and more) through a self-hosted Apprise gateway
-- **Email notifications** — Automated test result delivery
-- **Multiple email providers** — SMTP, Mailgun, Postmark, AWS SES, Sendgrid, and more
-- **Custom templates** — Design notification templates matching your brand
-- **Failure alerts** — Get notified immediately when tests fail
+- [Webhooks](/2.x/configuration/webhooks)
+- [Email delivery](/2.x/configuration/email-notifications)
 
-Route notifications to Slack, Discord, PagerDuty, or any HTTP endpoint via webhooks, or fan out to 80\+ services through a self-hosted [Apprise](https://github.com/caronc/apprise) gateway.
+## APIs and metrics
 
-## Monitoring & Analysis
+- **REST API:** Versioned under `/api/v1`, with token-protected endpoints for results, providers, schedules, maintenance, webhooks, workflow rules, and exports.
+- **MCP server:** Provides tools for supported read and management operations. See [MCP Server](/2.x/integrations/mcp) and [MCP parity](/2.x/integrations/mcp-parity).
+- **Prometheus:** Exposes configured metrics at `/metrics`. See [Prometheus integration](/2.x/integrations/prometheus).
+- **Exports:** Queue exports of speedtest or ping data in supported formats.
 
-Track performance trends and identify issues over time.
+## Accounts and access
 
-- **Performance dashboard** — View current speeds, history, and trends at a glance
-- **Historical data** — Analyze performance changes across days, weeks, months
-- **Trend identification** — Spot degradation patterns or improvement opportunities
-- **Latency monitoring** — Dedicated ping testing for latency measurement independent of speedtests
-- **Real-time display** — Live test execution monitoring from the UI
+Zepeed uses authenticated user accounts and Sanctum API tokens with endpoint abilities. Users can update account settings and manage their tokens. The application does not document a role-based access-control system.
 
-Visualize your network performance with historical graphs and trend analysis.
+## Deployment
 
-## Testing Configuration
-
-Create flexible test scenarios for different network conditions and requirements.
-
-- **Custom templates** — Build reusable test configurations
-- **Provider selection** — Choose which providers to use per test
-- **Schedule configuration** — Define when tests run
-- **Test parameters** — Customize test behavior per template
-- **Multiple configurations** — Maintain different test setups for different purposes
-
-Store templates for recurring test scenarios and reuse them across multiple test schedules.
-
-## Maintenance & Operations
-
-Control test execution around your maintenance windows and system changes.
-
-- **Maintenance windows** — Pause automated tests during scheduled maintenance
-- **Manual pause/resume** — Stop and restart testing at any time
-- **System health** — Monitor test execution health and provider availability
-- **Logging** — Complete audit trail of test execution and system events
-- **Error handling** — Graceful handling of test failures with detailed error messages
-
-Prevent test execution during maintenance periods with configurable maintenance windows.
-
-## API & Integration
-
-Integrate Zepeed into your existing systems and workflows.
-
-- **REST API** — Full-featured API for retrieving test results and managing configuration
-- **Webhook delivery** — Send test results to any HTTP endpoint
-- **Data export** — Access historical data for analysis in external tools
-- **Custom integrations** — Build dashboards, alerts, and automations on top of Zepeed
-- **Programmatic control** — Manage schedules and test execution via API
-- **Prometheus integration** — Expose speedtest metrics in Prometheus format for scraping. See the [Prometheus guide](/2.x/integrations/prometheus) for details.
-- **MCP Server** — AI-ready Model Context Protocol server for querying monitoring data programmatically. See the [MCP guide](/2.x/integrations/mcp).
-
-Build custom dashboards, automated alerting systems, or integrate speedtest data into existing monitoring solutions.
-
-## User Management
-
-Control access and manage multiple users securely.
-
-- **User authentication** — Secure login and session management
-- **Fortify authentication** — Laravel Fortify-based auth system
-- **Session management** — Secure session handling and logout
-- **Account settings** — Per-user configuration and preferences
-
-Manage multiple users with granular permission control.
-
-## User Interface
-
-Modern, responsive web interface for all management and monitoring tasks.
-
-- **Dashboard** — Fast, interactive user interface
-- **Responsive design** — Works on desktop, tablet, and mobile
-- **Real-time updates** — Live test execution status and results
-- **Component library** — Built with shadcn/vue for consistent design
-- **Dark mode support** — Full dark and light theme support
-- **Intuitive navigation** — Easy access to all features and settings
-
-Manage all aspects of Zepeed from a modern, user-friendly dashboard.
-
-## Deployment & Infrastructure
-
-Deploy Zepeed in your environment with flexibility and control.
-
-- **Docker support** — Deploy via Docker Compose or standalone Docker image
-- **Self-hosted** — Complete control over infrastructure and data
-- **Customizable configuration** — Environment-based configuration
-- **Database flexibility** — Support for multiple database backends
-- **Local-only operation** — No cloud dependencies required
-- **Open source** — MIT licensed, source code available on GitHub
-
-Maintain complete ownership and control of your speed monitoring infrastructure.
-
-## Development Stack
-
-Built with modern, well-maintained technologies.
-
-- **Laravel 13** — Robust PHP framework with built-in features
-- **Vue 3** — Reactive, component-based frontend
-- **shadcn/vue** — Accessible, well-designed UI components
-- **Tailwind CSS v4** — Utility-first styling framework
-- **Vite** — Fast frontend build tooling
-- **TypeScript** — Type-safe JavaScript development
-- **Docker** — Containerized deployment
-
-Benefit from a modern, maintainable technology stack with active community support.
-
-## Related Pages
-
-<CardGroup cols={2}>
-  <Card title="Getting Started" icon="rocket" href="/2.x/using-docker-compose">
-    Install and deploy Zepeed
-  </Card>
-
-  <Card title="Webhooks" icon="bell" href="/2.x/configuration/webhooks">
-    Send results to external systems
-  </Card>
-
-  <Card title="Prometheus" icon="chart-simple" href="/2.x/integrations/prometheus">
-    Expose metrics for scraping
-  </Card>
-
-  <Card title="MCP Server" icon="robot" href="/2.x/integrations/mcp">
-    Connect AI tools to Zepeed
-  </Card>
-
-  <Card title="API Reference" icon="code" href="/2.x/api-reference">
-    Integrate with external systems
-  </Card>
-
-  <Card title="Introduction" icon="book" href="/2.x/">
-    Back to introduction
-  </Card>
-</CardGroup>
+Run the application with the published Docker image or use the production Docker Compose stack. Compose includes MariaDB, Redis, Soketi, and Traefik. See [Deploy Zepeed with Docker Compose](/2.x/using-docker-compose) for the production requirements and known WebSocket build-time limitation.

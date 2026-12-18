@@ -1,35 +1,70 @@
 ---
-title: "Troubleshooting"
-description: "Solutions to common issues when deploying and running Zepeed with Docker."
+title: "Troubleshoot Zepeed Deployments"
+description: "Diagnose common Zepeed Docker startup, database, admin-account, and browser WebSocket issues with the correct Compose commands."
 ---
 
-<AccordionGroup>
-  <Accordion title="Container exits immediately">
-    ```bash
-        docker logs zepeed
-    ```
+Use the commands for the deployment method you are running. The production stack uses `compose.prod.yml`; the development stack uses the root `compose.yaml`.
 
-    The most common cause is a missing or malformed `APP_KEY`. Regenerate it and recreate the container:
+## Find application logs
 
-    ```bash
-        echo "base64:$(openssl rand -base64 32 2>/dev/null)"
-    ```
-  </Accordion>
+Production Compose:
 
-  <Accordion title="Database connection refused">
-    - Confirm `DB_HOST` is the IP or hostname reachable from inside the container. `localhost` or `127.0.0.1` refers to the **container itself** — use your host's LAN IP or the database container name instead.
-    - Confirm the database user was created with `'%'` as the host, not `'localhost'`.
-  </Accordion>
+```bash
+docker compose -f compose.prod.yml logs -f app
+```
 
-  <Accordion title="Default admin account not created">
-    ```bash
-        docker logs zepeed | grep "default-account"
-    ```
+Development Compose:
 
-    If you see a validation error, `DEFAULT_ADMIN_PASSWORD` is either missing or fewer than 8 characters. Set a valid value and recreate the container.
-  </Accordion>
+```bash
+docker compose logs -f app
+```
 
-  <Accordion title="WebSocket not connecting">
-    `PUSHER_HOST` must be the address the **browser** can reach, not the container address. For a local setup set it to your host's LAN IP. Behind a reverse proxy set it to your domain and configure the proxy to forward the `/app` path to port `6001`.
-  </Accordion>
-</AccordionGroup>
+Standalone image:
+
+```bash
+docker logs -f zepeed
+```
+
+## Application key or startup errors
+
+Check that `APP_KEY` is set and is a valid Laravel key. To generate key material, run:
+
+```bash
+openssl rand -base64 32
+```
+
+Prefix the generated value with `base64:` in the environment. If the key changes after users have signed in, existing sessions and encrypted data may no longer be readable.
+
+## Database connection errors
+
+Check the app and database logs and confirm that the configured database is healthy. From inside a container, `localhost` refers to that container, not another database container. In the production Compose stack, the database service host is `mariadb`; in the development stack, it is also `mariadb`.
+
+```bash
+docker compose -f compose.prod.yml ps
+docker compose -f compose.prod.yml logs app mariadb
+```
+
+For a standalone image, set `DB_HOST` to a hostname or address reachable from the Zepeed container.
+
+## Default admin account not created
+
+The first boot requires a non-empty `DEFAULT_ADMIN_PASSWORD` of at least 8 characters. Check the app logs for `[default-account]` validation errors. The account creation command skips an email address that already exists, so changing the environment password does not reset that user's password.
+
+Reset a password interactively in production Compose with:
+
+```bash
+docker compose -f compose.prod.yml exec app php artisan app:reset-user-password
+```
+
+## Browser WebSocket not connecting
+
+There are two different settings:
+
+- `PUSHER_HOST` is used by the Laravel backend to reach Soketi.
+- `VITE_PUSHER_*` values are compiled into the browser JavaScript and determine where the browser connects.
+
+<Warning>
+  The current published Docker image is built without `VITE_PUSHER_*` build-time configuration. Setting those variables only in a Compose runtime environment or with `docker run -e` does not change the already-compiled browser bundle. The image therefore may not connect to the intended WebSocket host until build-time or runtime asset configuration is added.
+</Warning>
+
+See [Deploy Zepeed with Docker Compose](/2.x/using-docker-compose#websocket-configuration-limitation) for the deployment caveat.

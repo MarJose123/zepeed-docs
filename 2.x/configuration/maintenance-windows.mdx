@@ -1,75 +1,31 @@
 ---
-title: "Maintenance Windows"
-description: "Pause scheduled speedtests during planned maintenance or known network outages."
+title: "Pause Tests with Maintenance Windows"
+description: "Create scoped maintenance windows or use global pause to stop scheduled provider speedtests during planned downtime."
 ---
 
-Maintenance windows tell Zepeed to skip scheduled speedtests during defined time ranges. Use them to avoid noisy alerts and skewed metrics during ISP maintenance, planned router reboots, or any period when your connection is intentionally down.
-
-## How it works
-
-During an active maintenance window:
-
-- Scheduled tests are **skipped** — they do not execute and do not appear as failures.
-- Manual test runs are **still allowed** unless you choose to block them.
-- Notifications (webhooks, email) for skipped runs are suppressed.
-
-Once the window ends, the regular schedule resumes automatically.
+Use maintenance controls to pause scheduled provider speedtests during planned downtime. They are available under **Settings → Schedules → Maintenance**.
 
 ## Create a maintenance window
 
-<Steps>
-  <Step title="Open Settings">
-    From the dashboard, click your profile menu and select **Settings**.
-  </Step>
-  <Step title="Go to Maintenance Windows">
-    Click **Maintenance Windows** in the sidebar.
-  </Step>
-  <Step title="Create a window">
-    Click **New Maintenance Window** and fill in:
+The maintenance tab supports one-time, recurring, and indefinite windows. A window can cover all providers or a selected set of providers.
 
-    - **Name** — Describe the purpose (e.g., `ISP overnight maintenance`).
-    - **Start** — Date and time the window begins.
-    - **End** — Date and time the window ends.
-    - **Recurrence** (optional) — One-time, daily, weekly, or custom.
-    - **Scope** (optional) — Apply to all schedules or to specific schedules/providers.
-  </Step>
-  <Step title="Save">
-    Click **Save**. The window takes effect immediately.
-  </Step>
-</Steps>
+1. Open **Settings → Schedules → Maintenance**.
+2. Add a window and choose its type.
+3. Set its time details and choose whether it applies to all providers or selected providers.
+4. Save the window and confirm it is active in the maintenance list.
 
-## Common use cases
+The list shows whether a window is currently active. You can manage existing windows from this tab.
 
-<CardGroup cols={2}>
-  <Card title="Overnight ISP maintenance">
-    Block tests every night between 2:00 and 4:00 AM when your provider performs routine maintenance.
-  </Card>
+## Global pause
 
-  <Card title="Weekly router reboot">
-    Schedule a short weekly window when your router or modem auto-reboots.
-  </Card>
-
-  <Card title="Planned outage">
-    Create a one-time window during a scheduled service interruption to avoid false failure alerts.
-  </Card>
-
-  <Card title="Travel / offline periods">
-    Pause all tests while you are away and the site is intentionally offline.
-  </Card>
-</CardGroup>
-
-## Manage windows
-
-- **Edit** — Click any window to update its time range or scope.
-- **Disable** — Toggle a window off without deleting it.
-- **Delete** — Remove a window you no longer need.
+Use the global pause control on the maintenance tab to pause all providers indefinitely. This is separate from time-bounded windows. Toggle it off to resume scheduled provider runs.
 
 <Note>
-  Maintenance windows do not delete or hide historical test data — they only prevent new tests from running during the window.
+  Maintenance controls pause speedtest provider runs. They do not put the Zepeed web application itself into HTTP maintenance mode.
 </Note>
 
 ## Related pages
 
 - [Providers and schedule](/2.x/Providers-and-schedule)
 - [Webhooks](/2.x/configuration/webhooks)
-- [Email notifications](/2.x/configuration/email-notifications)
+- [Email delivery](/2.x/configuration/email-notifications)

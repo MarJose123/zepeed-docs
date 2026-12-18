@@ -1,102 +1,39 @@
 ---
-title: "Webhooks"
-description: "Send speedtest results to external systems via HTTP webhooks."
+title: "Configure Webhook Destinations"
+description: "Create and test HTTP webhook destinations, configure request settings, and connect them to Zepeed workflow rules."
 ---
 
-Webhooks let Zepeed push speedtest results and event notifications to any HTTP endpoint in real time. Use them to forward results to Slack, Discord, PagerDuty, n8n, Home Assistant, or your own monitoring stack.
+Zepeed webhook destinations are reusable HTTP endpoints. Create a destination, then select it in a workflow rule action to send events to an external service.
 
-## How webhooks work
+## Create a destination
 
-When a speedtest run completes — successfully or with a failure — Zepeed sends an HTTP `POST` request to each configured webhook URL with a JSON payload describing the result. Your endpoint receives the payload and can react however you like.
+Open **Integrations → Webhooks**, select **Add webhook**, and configure the endpoint:
 
-## Prerequisites
+- **Name** and **URL** identify the destination.
+- **Method** can be `POST`, `GET`, `PUT`, or `PATCH`.
+- **Headers** lets you add request headers.
+- **Timeout** sets how long Zepeed waits for a response.
+- **Retry attempts** controls retries for a failed delivery.
+- **Verify SSL** controls certificate verification for HTTPS requests.
+- **Secret** is optional. When set, Zepeed signs outgoing payloads with its default webhook signer.
+- **Active** controls whether the destination can be used.
 
-- Zepeed is installed and running. See [Using Docker Compose](/2.x/using-docker-compose).
-- At least one provider is enabled. See [Providers and schedule](/2.x/Providers-and-schedule).
-- A reachable HTTP(S) endpoint that can accept JSON `POST` requests.
+Save the destination, then use its **Test** action to check whether the endpoint responds successfully. Test deliveries are recorded in the delivery history shown on the Webhooks page.
 
-## Add a webhook
+## Connect a webhook to a workflow
 
-<Steps>
-  <Step title="Open Settings">
-    From the dashboard, click your profile menu and select **Settings**.
-  </Step>
-  <Step title="Go to Webhooks">
-    In the Settings sidebar, click **Webhooks**.
-  </Step>
-  <Step title="Create a webhook">
-    Click **New Webhook** and fill in:
+Create or edit a workflow rule and add an action that uses the webhook destination. The destination itself does not have an event picker; the workflow rule determines when it is called. Zepeed adds the event name to the action payload. Payload fields depend on the event and action, so do not assume one fixed schema for every delivery.
 
-    - **Name** — A label that identifies the integration (e.g., `Slack alerts`).
-    - **URL** — The full HTTPS endpoint that should receive events.
-    - **Events** — Which events to send (test completed, test failed, etc.).
-    - **Secret** — (Optional) A secret key used to sign webhook payloads. Your endpoint can verify the signature in the `X-Signature` header to ensure the request is authentic.
-  </Step>
-  <Step title="Save and test">
-    Save the webhook, then trigger a manual speedtest to confirm your endpoint receives the payload.
-  </Step>
-</Steps>
+## Signing and custom headers
 
-## Example payload
+If you configure a secret, Zepeed signs the request using the default signer. The secret is not sent as a custom header. Use a receiver that supports the same signing format; do not assume a signature header name or payload format that your receiver has not verified.
 
-A typical `test.completed` payload looks like:
-
-```json
-{
-  "event": "test.completed",
-  "timestamp": "2026-06-24T12:00:00Z",
-  "data": {
-    "id": "01HXYZ...",
-    "provider": "ookla",
-    "download_mbps": 942.3,
-    "upload_mbps": 41.8,
-    "ping_ms": 6.4,
-    "jitter_ms": 0.9,
-    "server": "Manila, PH",
-    "status": "success"
-  }
-}
-```
-
-<Note>
-  Field names may vary depending on the provider. Always treat unknown fields as optional in your consumer.
-</Note>
-
-## Integration examples
-
-<Tabs>
-  <Tab title="Slack">
-    Create an [Incoming Webhook](https://api.slack.com/messaging/webhooks) in Slack, then paste the URL into Zepeed. Use a relay service or middleware if you need to reshape the payload into Slack's format.
-  </Tab>
-  <Tab title="Discord">
-    Use a Discord channel webhook URL. Discord expects a `content` field, so you may need a small proxy (n8n, Pipedream, or a Cloudflare Worker) to transform the payload.
-  </Tab>
-  <Tab title="Home Assistant">
-    Point the webhook at `https://your-ha.local/api/webhook/<id>` and react to the event with an automation.
-  </Tab>
-  <Tab title="Custom endpoint">
-    Accept the JSON body in your service and store, alert, or transform as needed. Validate the payload before acting on it.
-  </Tab>
-</Tabs>
-
-## Webhook signing
-
-For added security, you can configure a webhook secret. When set, Zepeed signs each payload using the `DefaultSigner`, and the signature is sent in the `X-Signature` header.
-
-To verify the signature on your endpoint:
-
-1. Read the raw request body
-2. Read the `X-Signature` header
-3. Compare the signature with your secret
-
-<Note>
-  The secret is used only for signing — it is not sent in the request headers.
-</Note>
+Use custom headers for any additional credentials required by the receiving endpoint. Keep secrets private and avoid including them in screenshots or logs.
 
 ## Troubleshooting
 
-- **No requests received?** Verify the URL is reachable from the Zepeed container and that any firewall or reverse proxy allows the outbound request.
-- **TLS errors?** Make sure the endpoint uses a valid certificate. Self-signed certificates may be rejected.
-- **Retries?** Failed deliveries may be retried automatically. Check Zepeed logs for delivery attempts.
+- **The test delivery fails:** Verify the URL, method, required headers, and endpoint availability from the Zepeed container.
+- **TLS verification fails:** Check that the endpoint presents a valid certificate. Disable **Verify SSL** only for a controlled test environment.
+- **Workflow deliveries are missing:** Check that the destination is active, attached to the relevant workflow action, and that the workflow rule is active. Review the delivery history and application logs.
 
-See [Troubleshooting](/2.x/troubleshooting) for additional help.
+See [Troubleshooting](/2.x/troubleshooting) for deployment issues.

@@ -1,157 +1,62 @@
 ---
-title: "API Reference"
-description: "Programmatic access to Zepeed speedtest data and configuration."
+title: "Zepeed REST API"
+description: "Call the Zepeed v1 REST API to read speedtest and ping results, manage providers and schedules, and run tests with a Sanctum token."
 sidebarTitle: "API reference"
 ---
 
-Zepeed exposes a REST API that lets you fetch test results, trigger speedtests, and manage schedules from external systems. Use it to build custom dashboards, export data, or integrate Zepeed into existing automation.
+The Zepeed REST API is versioned under `/api/v1`. Requests that access account data require a Sanctum API token with the relevant ability. Use the live API reference for the generated request and response schemas available in the running version.
 
-<Warning>
-  The API is under active development. Endpoints and response shapes may change between releases. Pin to a known Zepeed version in production integrations.
-</Warning>
+## Interactive API reference
 
-## Find the API docs in Zepeed
-
-Zepeed ships with interactive API documentation served directly from your running instance. The docs route is **public** — you do not need to sign in to view it. Open it to browse every endpoint and view request/response schemas. Sign in (or use a token) only when you want to send live requests.
-
-<Steps>
-  <Step title="Open the API docs">
-    In a browser, go directly to:
-
-    ```text
-    https://your-zepeed-host/docs/api
-    ```
-
-    No authentication is required to view the documentation.
-  </Step>
-  <Step title="Authorize to try requests (optional)">
-    To send live requests with **Try it out**, click **Authorize** at the top of the page and paste a Bearer token. See [Authentication](#authentication) below for how to generate one.
-  </Step>
-</Steps>
-
-<Note>
-  The in-app API docs always reflect the version of Zepeed you are running. If an endpoint shown there differs from this page, trust the in-app docs.
-</Note>
+Zepeed uses Scramble to generate an API reference at `/docs/api`. In non-local environments, access is restricted unless the `viewApiDocs` authorization gate allows it. This page does not claim the interactive reference is public.
 
 ## Base URL
 
-The API is served from the same host as the Zepeed dashboard:
-
 ```text
-https://your-zepeed-host/api
+https://<zepeed-host>/api/v1
 ```
-
-All requests and responses use JSON.
 
 ## Authentication
 
-Zepeed uses Laravel Fortify-issued API tokens. Generate a personal token from the dashboard, then include it on every request:
+Create a token in **Settings → API Tokens**, then pass it as a bearer token. Select the abilities required for the endpoints you will call. For example, reading speedtest results requires the `speedtest:view` ability.
 
-<Steps>
-  <Step title="Open Settings">
-    From the dashboard, click your profile menu and select **Settings → API Tokens**.
-  </Step>
-  <Step title="Create a token">
-    Click **Create Token**, give it a descriptive name, and copy the value shown. You will not be able to view it again.
-  </Step>
-  <Step title="Send the token">
-    Include the token as a Bearer credential on every request:
-
-    ```bash
-    curl -H "Authorization: Bearer <your-token>" \
-         -H "Accept: application/json" \
-         https://your-zepeed-host/api/speedtests
-    ```
-  </Step>
-</Steps>
-
-<Note>
-  Treat tokens like passwords. Revoke any token that may have been exposed from **Settings → API Tokens**.
-</Note>
-
-## Common endpoints
-
-The following endpoints cover the most common use cases. Refer to the running app's `/api` routes for the full surface.
-
-### List speedtest results
-
-```http
-GET /api/speedtests
+```bash
+curl --get 'https://<zepeed-host>/api/v1/speedtest/results' \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Accept: application/json' \
+  --data-urlencode 'per_page=25'
 ```
 
-Query parameters:
+Keep the token secret. Revoke it from **Settings → API Tokens** if it is exposed or no longer needed.
 
-- `provider` — Filter by provider (`ookla`, `librespeed`, `cloudflare`, `fast`).
-- `from` / `to` — ISO-8601 date range.
-- `limit` — Page size (default 50).
+## Speedtest results
 
-### Get a single result
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/v1/speedtest/results` | List results with pagination, filtering, sorting, and search. |
+| `GET` | `/api/v1/speedtest/results/latest` | Get the latest successful result for each enabled provider that has a result. |
 
-```http
-GET /api/speedtests/{id}
-```
+The list endpoint supports `per_page` (default `25`, maximum `100`), `page`, `provider_slug`, `measured_at_from`, `measured_at_to`, `sort`, and `search`. The latest endpoint optionally accepts `provider_slug`.
 
-### Trigger a speedtest
+## Providers and schedules
 
-```http
-POST /api/speedtests
-Content-Type: application/json
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/v1/providers` | List providers. |
+| `PATCH` | `/api/v1/providers/{provider}` | Update a provider. |
+| `POST` | `/api/v1/providers/{provider}/run-now` | Request an immediate provider run. |
+| `GET`, `POST` | `/api/v1/providers/schedules` | List or create provider schedules. |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/providers/schedules/{providerSchedule}` | Read, update, or delete a schedule. |
 
-{
-  "provider": "ookla"
-}
-```
+## Other endpoints
 
-Returns the queued test ID. Poll `GET /api/speedtests/{id}` for the result.
+The v1 API also includes ping results, maintenance schedules and global pause, webhooks, workflow rules, Apprise configurations, exports, app version, and a health check. Browse the generated reference for each endpoint's required abilities, inputs, and response schemas.
 
-### List schedules
-
-```http
-GET /api/schedules
-```
-
-### Create a schedule
-
-```http
-POST /api/schedules
-Content-Type: application/json
-
-{
-  "name": "Hourly Ookla",
-  "provider": "ookla",
-  "cron": "0 * * * *"
-}
-```
-
-## Response format
-
-Successful responses follow a consistent shape:
-
-```json
-{
-  "data": { ... },
-  "meta": {
-    "page": 1,
-    "per_page": 50,
-    "total": 128
-  }
-}
-```
-
-Error responses use standard HTTP status codes with a JSON body:
-
-```json
-{
-  "message": "Unauthenticated."
-}
-```
-
-## Rate limits
-
-The default Laravel rate limit applies (60 requests per minute per token). Override it in your environment if you need higher throughput.
+The unauthenticated health check is `GET /api/v1/healthcheck`. The other API resources use token authentication and endpoint-specific abilities.
 
 ## Related pages
 
-- [Webhooks](/2.x/configuration/webhooks) — Push results instead of polling.
-- [Providers and schedule](/2.x/Providers-and-schedule) — Configure what the API exposes.
-- [Environment variables](/2.x/environment) — Tune API behavior.
+- [MCP Server](/2.x/integrations/mcp)
+- [MCP parity](/2.x/integrations/mcp-parity)
+- [Webhooks](/2.x/configuration/webhooks)
+- [Environment Variables](/2.x/environment)

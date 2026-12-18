@@ -1,105 +1,105 @@
 ---
-title: "Local Development"
-description: "Run Zepeed locally for development without Docker."
+title: "Develop Zepeed Locally"
+description: "Set up the Zepeed 2.x source tree with Composer, pnpm, and the development Compose stack, then run the app and frontend locally."
 ---
 
-This guide is for contributors who want to run Zepeed from source on their own machine. If you just want to deploy Zepeed, use [Using Docker Compose](/2.x/using-docker-compose) instead.
+Use this guide to run the Zepeed 2.x source code for development. The root `compose.yaml` starts the PHP application, MariaDB, Soketi, and Mailpit; Vite runs from your host with pnpm. For production, see [Deploy Zepeed with Docker Compose](/2.x/using-docker-compose).
 
 ## Requirements
 
-- **PHP 8.4\+**
-- **Composer**
-- **Bun** (for the Vue/Vite frontend)
-- **Docker Desktop** or **OrbStack** (for the database and supporting services)
-- **Git**
+- PHP 8.4 or newer and Composer.
+- Node.js and pnpm `12.29.0` (the version declared by `package.json`).
+- Docker Engine with Docker Compose v2.
+- Git.
 
-## Clone and install
+## Clone and install dependencies
 
-<Steps>
-  <Step title="Clone the repository">
-    ```bash
-    git clone https://github.com/marjose123/zepeed.git
-    cd zepeed
-    ```
-  </Step>
-  <Step title="Install PHP dependencies">
-    ```bash
-    composer install
-    ```
-  </Step>
-  <Step title="Install frontend dependencies">
-    ```bash
-    bun install
-    ```
-  </Step>
-  <Step title="Configure environment">
-    ```bash
-    cp .env.example .env
-    php artisan key:generate
-    ```
+```bash
+git clone --branch 2.x https://github.com/MarJose123/Zepeed.git
+cd Zepeed
+composer install
+pnpm install --frozen-lockfile
+cp .env.dev.example .env
+php artisan key:generate
+```
 
-    Adjust database, mail, and provider settings in `.env`. See [Environment Variables](/2.x/environment) for the full reference.
-  </Step>
-  <Step title="Run database migrations">
-    ```bash
-    php artisan migrate
-    ```
-  </Step>
-  <Step title="Start dev servers">
-    Run the Laravel app and Vite dev server in parallel:
+Edit `.env` for the local Compose services. The root Compose file uses the `mariadb` service name as the database host and uses `zepeed` for the default database and user. For local-only development, set these values:
 
-    ```bash
-    php artisan serve
-    bun run dev
-    ```
+```dotenv
+APP_URL=http://localhost:8080
+DB_CONNECTION=mariadb
+DB_DATABASE=zepeed
+DB_USERNAME=zepeed
+DB_PASSWORD=password
+PUSHER_APP_ID=zepeed
+PUSHER_APP_KEY=zepeed
+PUSHER_APP_SECRET=zepeed
+PUSHER_HOST=soketi
+PUSHER_PORT=6001
+PUSHER_SCHEME=http
+VITE_PUSHER_APP_KEY=zepeed
+VITE_PUSHER_APP_CLUSTER=mt1
+VITE_PUSHER_HOST=localhost
+VITE_PUSHER_PORT=6001
+VITE_PUSHER_SCHEME=http
+```
 
-    Then open [http://localhost:8000](http://localhost:8000).
-  </Step>
-</Steps>
+Leave `DB_HOST` unset so the app uses the `mariadb` service name. The Compose file uses the same `DB_*` values to initialize MariaDB. These sample credentials are for local development only.
 
-## Useful Composer scripts
+## Start the app and services
 
-Zepeed ships with helper scripts that combine formatters, linters, and tests.
+In one terminal, build and start the development services:
 
-| Command | What it does |
-| --- | --- |
-| `composer run format` | Run Pint (PHP), Prettier, and ESLint fixes. |
-| `composer run analyse` | Run PHPStan static analysis. |
-| `composer run rector` | Apply Rector refactorings. |
-| `composer run test` | Run the PHPUnit test suite. |
+```bash
+docker compose up -d --build
+```
 
-Run all four before opening a pull request.
+The application runs at port `8080`; MariaDB, Soketi, and Mailpit are also started. The app container performs its configured database startup tasks. Follow its logs if startup does not complete:
 
-## Tech stack
+```bash
+docker compose logs -f app
+```
 
-- **Backend** — Laravel 13, Fortify, Inertia.js (Laravel adapter)
-- **Frontend** — Vue 3, shadcn/vue (reka-ui), Tailwind CSS v4
-- **Tooling** — Vite, TypeScript, ESLint, Prettier, Pint, PHPStan, Rector
-- **Extras** — Mailpit, Soketi/Reverb-ready scripts
+In another terminal, run Vite:
 
-## Speedtest provider CLIs
+```bash
+pnpm run dev
+```
 
-Zepeed shells out to the official provider CLIs. When running locally outside Docker you may need to install them yourself:
+Open `http://localhost:8080`. Mailpit's web interface is available at `http://localhost:8025`.
 
-- [`ookla/speedtest-cli`](https://www.speedtest.net/apps/cli)
-- [`librespeed/speedtest-cli`](https://github.com/librespeed/speedtest-cli)
-- [`mikkelam/fast-cli`](https://github.com/mikkelam/fast-cli)
-- [`kavehtehrani/cloudflare-speed-cli`](https://github.com/kavehtehrani/cloudflare-speed-cli)
+## Common commands
 
-The Docker image bundles all four — prefer Docker if you do not want to manage these manually.
+```bash
+# Stop services while preserving the database volume
+docker compose down
 
-## Tests and CI
+# Run an Artisan command in the app container
+docker compose exec app php artisan <command>
 
-The repository runs three GitHub Actions workflows on every push:
+# Build production frontend assets
+pnpm run build
+```
 
-- **API tests** — PHPUnit suite against the HTTP API.
-- **PHPStan** — Static analysis.
-- **Code style** — Pint, Prettier, ESLint.
+`docker compose down -v` removes the development database volume and its data.
 
-All three must pass before a PR can be merged. Run `composer run format`, `composer run analyse`, and `composer run test` locally to catch issues early.
+## Tests and checks
+
+Use the repository's defined scripts rather than `composer run test`:
+
+```bash
+composer run test:api
+composer run test:mcp
+composer run test:web
+composer run analyse
+composer run format
+pnpm run typecheck
+```
+
+The package manager is pnpm; install it at the version declared in `package.json` before running frontend scripts.
 
 ## Related pages
 
 - [Contribute](/2.x/contribute)
-- [Using Docker Compose](/2.x/using-docker-compose)
 - [Environment Variables](/2.x/environment)
+- [Deploy Zepeed with Docker Compose](/2.x/using-docker-compose)
